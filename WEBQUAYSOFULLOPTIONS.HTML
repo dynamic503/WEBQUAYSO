@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bốc Thăm Hoàn Thiện</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Montserrat:wght@400;700&family=Lobster&family=Oswald:wght@400;700&family=Source+Code+Pro:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50; --secondary-color: #e74c3c; --success-color: #27ae60;
+            --warning-color: #f39c12; --light-color: #f0f2f5; --card-bg: #ffffff;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            --font-main: 'Roboto', sans-serif;
+        }
+        html { scroll-behavior: smooth; }
+        body { 
+            font-family: var(--font-main); background-color: var(--light-color); margin: 0; padding: 20px; 
+            box-sizing: border-box; transition: background-color 0.3s;
+        }
+        
+        /* --- NEW: Tab Layout --- */
+        .app-container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .tab-nav {
+            display: flex;
+            background-color: var(--light-color);
+            border-bottom: 1px solid #ddd;
+        }
+        .tab-btn {
+            padding: 15px 25px;
+            font-size: 1.2em;
+            font-weight: 700;
+            font-family: 'Montserrat', sans-serif;
+            border: none;
+            background-color: transparent;
+            cursor: pointer;
+            color: #7f8c8d;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .tab-btn.active {
+            color: var(--primary-color);
+        }
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background-color: var(--primary-color);
+            border-radius: 2px;
+        }
+        .tab-content {
+            padding: 30px;
+        }
+        .tab-panel {
+            display: none;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+        .raffle-panel {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .resizable-container { position: relative; }
+        .resizer { position: absolute; z-index: 10; background: rgba(0,0,0,0.1); transition: background-color 0.2s; }
+        .resizer:hover { background: rgba(231, 76, 60, 0.5); }
+        .resizer.v-resizer { bottom: -2px; left: 0; right: 0; height: 5px; cursor: ns-resize; }
+        .resizer.h-resizer { top: 0; bottom: 0; right: -2px; width: 5px; cursor: ew-resize; }
+        .resizer.c-resizer { position: absolute; bottom: -2px; right: -2px; width: 10px; height: 10px; cursor: se-resize; z-index: 10; }
+        
+        .image-container { position: relative; background-size: cover; background-position: center; background-repeat: no-repeat; overflow: hidden; border: 1px solid #eee; flex-shrink: 0; }
+        .image-container.panning { cursor: move; box-shadow: 0 0 0 3px var(--secondary-color) inset; }
+        
+        .image-controls { 
+            position: absolute; top: 5px; right: 5px; z-index: 11; 
+            background: rgba(0,0,0,0.5); border-radius: 5px; padding: 3px; 
+            display: none; align-items: center; gap: 4px;
+        }
+        .image-container:hover .image-controls { display: flex; }
+        .image-controls button { background: none; border: none; color: white; cursor: pointer; padding: 4px; font-size: 1.2em; line-height: 1; }
+        
+        #programTitle { font-size: 2em; font-weight: bold; margin-bottom: 20px; text-align: center;}
+        #bannerContainer { width: 100%; height: 150px; background-color: #e0e0e0; margin-bottom: 20px;}
+        #logoContainer { position: absolute; top: 15px; left: 15px; z-index: 2; width: 150px; height: 60px; background-color: rgba(255,255,255,0.7); border-radius: 8px; }
+        
+        .raffle-content { padding: 0; text-align: center; flex-grow: 1; display: flex; flex-direction: column;}
+        
+        .display-container {
+            width: 90%; height: 150px; margin: 0 auto 25px; border-radius: 12px;
+            border: 5px solid var(--primary-color); background: var(--primary-color); 
+            overflow: hidden; position: relative; display: flex; justify-content: center; align-items: center;
+            color: white; font-size: 5em; font-weight: 700; transition: all 0.3s;
+        }
+        
+        #winnerList { list-style: none; padding: 0; margin-top: 15px; flex-grow: 1; overflow-y: auto; }
+        
+        .winner-prize-group { 
+            background-color: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 12px; 
+            display: flex; 
+            align-items: flex-start;
+            gap: 20px;
+        }
+        .prize-info-container {
+            display: flex; flex-direction: column; align-items: center; gap: 10px; flex-shrink: 0;
+        }
+        .prize-info-container .prize-name { font-weight: 700; text-align: center; }
+        .prize-info-container .image-container { width: 80px; height: 80px; border-radius: 8px; }
+        .winner-codes-list { 
+            padding-left: 0; display: flex; flex-wrap: wrap; 
+            gap: 8px; flex-grow: 1; align-content: flex-start;
+        }
+        .winner-code { background: #e0e0e0; padding: 4px 10px; border-radius: 4px; display: inline-block; }
+        
+        h1, h2, h3, h4 { color: var(--primary-color); margin-top: 0; transition: color 0.3s; }
+        h4 { text-transform: uppercase; letter-spacing: 1.5px; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+        #prizeSelect { font-size: 1.2em; padding: 12px; border-radius: 8px; border: 1px solid #bdc3c7; }
+        #selectedPrizeImageContainer { min-height: 120px; margin: 15px 0; display: flex; justify-content: center; align-items: center; }
+        #selectedPrizeImage { width:100%; height:120px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        #reel { position: relative; white-space: nowrap; height: 100%; width: 100%; display: flex; justify-content: center; align-items: center; }
+        .reel-item { height: 100%; width: 100%; display: inline-flex; justify-content: center; align-items: center; }
+        .button-group { display: flex; justify-content: center; gap: 20px; margin-top: 20px; }
+        .action-btn { padding: 15px 40px; font-size: 1.2em; border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; text-transform: uppercase; }
+        
+        details { border: 1px solid #ddd; border-radius: 8px; margin-bottom: 15px; }
+        summary { padding: 15px; font-weight: bold; cursor: pointer; background-color: #f9f9f9; border-radius: 8px 8px 0 0; }
+        .details-content { padding: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; }
+        .form-group.inline { display: flex; gap: 10px; align-items: center; }
+        .form-group.inline .form-group { margin-bottom: 0; flex: 1; }
+        
+        input, select, textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 10px; font-size: 1em;}
+        input[type="color"] { padding: 0; height: 40px; }
+        .font-control-group { display: grid; grid-template-columns: 1fr 60px 40px 40px; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .font-control-group label { grid-column: 1 / -1; margin-bottom: 0; }
+        .align-control-group { display: flex; gap: 5px; margin-top: 5px;}
+        .align-btn, .bold-btn { flex: 1; padding: 5px; font-size: 1em; border: 1px solid #ccc; background: white; cursor: pointer; }
+        .bold-btn { font-weight: bold; }
+        .align-btn.active, .bold-btn.active { background: var(--primary-color); color: white; }
+        
+        #prizeList { list-style: none; padding: 0; }
+        .prize-mgmt-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; background: #f9f9f9; padding: 8px; border-radius: 6px; cursor: grab; }
+        .prize-mgmt-item.dragging { opacity: 0.5; background: #bdc3c7; }
+        .prize-mgmt-item .image-container { width: 30px; height: 30px; border-radius: 4px; }
+        .prize-mgmt-item .prize-name-text { flex-grow: 1; font-size: 0.9em; pointer-events: none; }
+        .prize-mgmt-item .prize-actions { display: flex; }
+        .prize-mgmt-item button { padding: 5px 8px; font-size: 0.8em; color: white; border:none; border-radius: 4px; cursor: pointer; margin-left: 5px; }
+        .edit-btn { background-color: var(--warning-color); }
+        .delete-btn { background-color: var(--secondary-color); }
+        
+        .winner-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+        .winner-modal.visible { opacity: 1; pointer-events: auto; }
+        .winner-modal-content { background: var(--card-bg); color: var(--primary-color); padding: 40px; border-radius: 16px; text-align: center; max-width: 500px; width: 90%; transform: scale(0.7); transition: transform 0.3s ease; }
+        .winner-modal.visible .winner-modal-content { transform: scale(1); }
+        #modalPrizeName { margin-top: 0; margin-bottom: 15px; }
+        #modalPrizeImageContainer { 
+            position: relative; margin: 0 auto 20px; 
+            border: 5px solid var(--primary-color); 
+            overflow: hidden; background-color: #eee;
+            background-repeat: no-repeat;
+            background-position: center;
+            transition: all 0.3s ease;
+        }
+        #modalWinningCode { 
+            font-weight: bold; background: var(--light-color); 
+            padding: 15px 30px; border-radius: 10px; margin-bottom: 30px; 
+            display: inline-block; word-break: break-all;
+        }
+        #modalCloseBtn { background: var(--primary-color); color: white; padding: 12px 30px; border: none; border-radius: 8px; cursor: pointer; font-size: 1.1em; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="tab-nav">
+            <button class="tab-btn active" data-tab="rafflePanel">Quay Số</button>
+            <button class="tab-btn" data-tab="controlsPanel">Cài Đặt</button>
+        </div>
+        <div class="tab-content">
+            <div id="rafflePanel" class="tab-panel raffle-panel active">
+                <div style="position: relative;">
+                    <div id="bannerContainer" class="image-container resizable-container">
+                        <div class="image-controls">
+                            <button data-target="bannerContainer" class="pan-zoom-btn" title="Pan/Zoom Mode">⤧</button>
+                        </div>
+                        <div class="resizer v-resizer" data-resize-target="bannerContainer" data-resize-prop="height"></div>
+                    </div>
+                    <div id="logoContainer" class="image-container resizable-container">
+                        <div class="image-controls">
+                            <button data-target="logoContainer" class="pan-zoom-btn" title="Pan/Zoom Mode">⤧</button>
+                        </div>
+                        <div class="resizer c-resizer" data-resize-target="logoContainer" data-resize-prop="width-height"></div>
+                    </div>
+                </div>
+
+                <div class="raffle-content">
+                    <h1 id="programTitle">Tên Chương Trình</h1>
+                    <select id="prizeSelect"></select>
+                    <div id="selectedPrizeImageContainer">
+                        <div id="selectedPrizeImage" class="image-container resizable-container" style="display: none;">
+                             <div class="image-controls">
+                                 <button data-target="selectedPrizeImage" class="pan-zoom-btn" title="Pan/Zoom Mode">⤧</button>
+                             </div>
+                             <div class="resizer v-resizer" data-resize-target="selectedPrizeImage" data-resize-prop="height"></div>
+                        </div>
+                    </div>
+                    <div id="displayContainer" class="display-container resizable-container">
+                        <div id="reel"></div>
+                        <div class="resizer v-resizer" data-resize-target="displayContainer" data-resize-prop="height"></div>
+                        <div class="resizer h-resizer" data-resize-target="displayContainer" data-resize-prop="width"></div>
+                        <div class="resizer c-resizer" data-resize-target="displayContainer" data-resize-prop="width-height"></div>
+                    </div>
+                    <div class="button-group">
+                        <button id="startBtn" class="action-btn">Bắt đầu</button>
+                        <button id="stopBtn" class="action-btn" disabled>Dừng</button>
+                    </div>
+                    <ul id="winnerList"></ul>
+                </div>
+            </div>
+
+            <div id="controlsPanel" class="tab-panel controls-panel">
+                <details open>
+                    <summary>1. Tùy Chỉnh Giao Diện</summary>
+                    <div class="details-content">
+                        <h4>Giao Diện Chung</h4>
+                        <div class="form-group"><label for="bannerInput">Banner chương trình:</label><input type="file" id="bannerInput" accept="image/*"></div>
+                        <div class="form-group"><label for="logoInput">Logo:</label><input type="file" id="logoInput" accept="image/*"></div>
+                        <div class="form-group">
+                             <label for="globalImageFitSelect">Chế độ hiển thị ảnh chung:</label>
+                             <select id="globalImageFitSelect">
+                                 <option value="cover" selected>Fill (Lấp Đầy)</option>
+                                 <option value="contain">Fit (Vừa Khít)</option>
+                                 <option value="100% 100%">Stretch (Kéo Dãn)</option>
+                             </select>
+                         </div>
+                        <hr><h4>Tùy Chỉnh Font Chữ & Căn Lề</h4>
+                        <div class="form-group">
+                            <label>Tên chương trình:</label>
+                            <input type="text" id="programTitleInput" placeholder="Nhập tên chương trình">
+                            <div class="font-control-group">
+                                <select id="titleFontFamily"></select>
+                                <input type="number" id="titleFontSize" value="32" min="1">
+                                <button class="bold-btn" data-style-target="title">B</button>
+                                <input type="color" id="titleFontColor" value="#2c3e50">
+                            </div>
+                            <div class="align-control-group" data-style-target="title">
+                                <button class="align-btn" data-align="left">Trái</button>
+                                <button class="align-btn active" data-align="center">Giữa</button>
+                                <button class="align-btn" data-align="right">Phải</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Tên giải thưởng (kết quả):</label>
+                            <div class="font-control-group">
+                                <select id="prizeFontFamily"></select>
+                                <input type="number" id="prizeFontSize" value="16" min="1">
+                                 <button class="bold-btn" data-style-target="prize">B</button>
+                                <input type="color" id="prizeFontColor" value="#333333">
+                            </div>
+                             <div class="align-control-group" data-style-target="prize">
+                                 <button class="align-btn active" data-align="center">Giữa</button>
+                                 <button class="align-btn" data-align="left">Trái</button>
+                                 <button class="align-btn" data-align="right">Phải</button>
+                             </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Mã trúng thưởng (kết quả):</label>
+                            <div class="font-control-group">
+                                <select id="codeFontFamily"></select>
+                                <input type="number" id="codeFontSize" value="14" min="1">
+                                <button class="bold-btn" data-style-target="code">B</button>
+                                <input type="color" id="codeFontColor" value="#34495e">
+                            </div>
+                             <div class="align-control-group" data-style-target="code">
+                                 <button class="align-btn active" data-align="left">Trái</button>
+                                 <button class="align-btn" data-align="center">Giữa</button>
+                                 <button class="align-btn" data-align="right">Phải</button>
+                             </div>
+                        </div>
+                        <hr><h4>Âm Thanh</h4>
+                        <div class="form-group"><label for="spinningSoundInput">Âm thanh khi quay:</label><input type="file" id="spinningSoundInput" accept="audio/*"></div>
+                        <div class="form-group"><label for="winningSoundInput">Âm thanh khi trúng giải:</label><input type="file" id="winningSoundInput" accept="audio/*"></div>
+                        <hr><h4>Màu Sắc</h4>
+                        <div class="form-group"><label for="primaryColorPicker">Màu chủ đạo:</label><input type="color" id="primaryColorPicker"></div>
+                        <div class="form-group"><label for="secondaryColorPicker">Màu phụ:</label><input type="color" id="secondaryColorPicker"></div>
+                        <div class="form-group"><label for="backgroundColorPicker">Màu nền trang:</label><input type="color" id="backgroundColorPicker"></div>
+                    </div>
+                </details>
+                <details>
+                    <summary>2. Quản lý Giải thưởng</summary>
+                    <div class="details-content" id="prizeManagementDetails">
+                        <div class="form-group"><label for="prizeName">Tên giải:</label> <input type="text" id="prizeName" placeholder="VD: Giải Tư"></div>
+                        <div class="form-group"><label for="prizeLimit">Số lượng:</label> <input type="number" id="prizeLimit" value="1" min="1"></div>
+                        <div class="form-group"><label for="prizeImage">Hình ảnh (tùy chọn):</label> <input type="file" id="prizeImage" accept="image/*"></div>
+                        <button id="addOrUpdatePrizeBtn" class="action-btn" style="width:100%; background: var(--primary-color); color:white; padding: 12px;">Thêm giải</button>
+                        <hr><ul id="prizeList"></ul>
+                    </div>
+                </details>
+                <details>
+                    <summary>3. Nạp Dữ Liệu</summary>
+                     <div class="details-content">
+                        <p>Nhập danh sách mã, mỗi mã một dòng:</p>
+                        <textarea id="codesInput" placeholder="MS001&#10;MS002..." rows="5"></textarea>
+                        <button id="loadFromTextBtn" class="action-btn" style="background-color: var(--primary-color); color: white; width: 100%; padding: 12px;">Nạp từ Textbox</button>
+                        <div style="margin-top:15px;"><p>Hoặc import từ file Excel (.xlsx):</p><input type="file" id="excelFile" accept=".xlsx"></div>
+                    </div>
+                </details>
+                 <details>
+                    <summary>4. Cài đặt & Dữ liệu</summary>
+                    <div class="details-content">
+                        <div class="form-group"><label for="spinDurationInput">Thời gian quay (giây):</label><input type="number" id="spinDurationInput" value="5" min="1"></div>
+                        <div class="form-group"><input type="checkbox" id="allowDuplicates" style="width: auto; margin-right: 10px;"><label for="allowDuplicates" style="display: inline;">Cho phép một mã trúng nhiều giải</label></div>
+                        <div class="form-group"><label for="passwordInput">Mật khẩu bảo vệ (cho Tab Cài đặt):</label><input type="password" id="passwordInput" placeholder="Bỏ trống để không dùng"><small>Nếu quên, nhập mã <code>reset_password_123</code> để xóa.</small></div><hr>
+                        <p>Số mã còn lại: <strong id="codesCount">0</strong></p><p>Số giải đã trao: <strong id="winnersCount">0</strong></p><hr>
+                        <button id="exportResultsBtn" class="action-btn" style="width: 100%; background: var(--success-color); color: white; margin-bottom: 10px; padding: 12px;">Xuất Kết Quả Excel</button>
+                        <button id="exportConfigBtn" class="action-btn" style="width: 100%; background: var(--primary-color); color: white; margin-bottom: 10px; padding: 12px;">Lưu Toàn Bộ Cấu Hình</button>
+                        <label for="importConfigInput" class="action-btn" style="width: 100%; background: var(--primary-color); color: white; display: block; text-align: center; box-sizing: border-box; margin-bottom: 10px; padding: 12px;">Nạp Cấu Hình</label>
+                        <input type="file" id="importConfigInput" accept=".json" style="display: none;">
+                        <button id="resetResultsBtn" class="action-btn" style="background-color: var(--warning-color); color: white; width: 100%; margin-bottom: 10px; padding: 12px;">Reset Kết Quả</button>
+                        <button id="resetBtn" class="action-btn" style="background-color: #c0392b; color: white; width: 100%; margin-top: 5px; padding: 12px;">Reset Toàn Bộ</button>
+                    </div>
+                </details>
+                <details>
+                     <summary>5. Tùy Chỉnh Thông Báo Trúng Giải</summary>
+                     <div class="details-content">
+                         <h4>Hình Ảnh Giải Thưởng</h4>
+                         <div class="form-group inline">
+                             <div class="form-group">
+                                <label for="modalImageWidth">Rộng (px):</label>
+                                <input type="number" id="modalImageWidth" min="50">
+                             </div>
+                             <div class="form-group">
+                                <label for="modalImageHeight">Cao (px):</label>
+                                <input type="number" id="modalImageHeight" min="50">
+                            </div>
+                         </div>
+                         <div class="form-group">
+                             <label for="modalImageShape">Kiểu khung ảnh:</label>
+                             <select id="modalImageShape">
+                                 <option value="circle" selected>Tròn</option>
+                                 <option value="rounded">Vuông bo góc</option>
+                                 <option value="square">Vuông</option>
+                             </select>
+                         </div>
+                         <hr><h4>Tùy Chỉnh Font Chữ & Căn Lề</h4>
+                         <div class="form-group">
+                             <label>Tên giải thưởng:</label>
+                             <div class="font-control-group">
+                                 <select id="modalPrizeNameFontFamily"></select>
+                                 <input type="number" id="modalPrizeNameFontSize" min="1">
+                                 <button class="bold-btn" data-style-target="modalPrizeName">B</button>
+                                 <input type="color" id="modalPrizeNameFontColor">
+                             </div>
+                             <div class="align-control-group" data-style-target="modalPrizeName">
+                                 <button class="align-btn" data-align="left">Trái</button>
+                                 <button class="align-btn active" data-align="center">Giữa</button>
+                                 <button class="align-btn" data-align="right">Phải</button>
+                             </div>
+                         </div>
+                         <div class="form-group">
+                             <label>Mã trúng thưởng:</label>
+                             <div class="font-control-group">
+                                 <select id="modalWinningCodeFontFamily"></select>
+                                 <input type="number" id="modalWinningCodeFontSize" min="1">
+                                 <button class="bold-btn" data-style-target="modalWinningCode">B</button>
+                                 <input type="color" id="modalWinningCodeFontColor">
+                             </div>
+                              <div class="align-control-group" data-style-target="modalWinningCode">
+                                 <button class="align-btn" data-align="left">Trái</button>
+                                 <button class="align-btn active" data-align="center">Giữa</button>
+                                 <button class="align-btn" data-align="right">Phải</button>
+                             </div>
+                         </div>
+                     </div>
+                 </details>
+            </div>
+        </div>
+    </div>
+    
+    <div class="winner-modal" id="winnerModal">
+        <div class="winner-modal-content">
+            <h2 id="modalPrizeName"></h2>
+            <div id="modalPrizeImageContainer"></div>
+            <p style="font-size: 1.2em;">Chúc mừng mã số may mắn</p>
+            <div id="modalWinningCode"></div>
+            <button id="modalCloseBtn">Tuyệt vời!</button>
+        </div>
+    </div>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Element Selection ---
+        const getEl = (id) => document.getElementById(id);
+        const qSel = (selector) => document.querySelector(selector);
+        const qSelAll = (selector) => document.querySelectorAll(selector);
+
+        const bannerContainer = getEl('bannerContainer'),
+            logoContainer = getEl('logoContainer'), bannerInput = getEl('bannerInput'), logoInput = getEl('logoInput'),
+            selectedPrizeImageContainer = getEl('selectedPrizeImageContainer'), selectedPrizeImage = getEl('selectedPrizeImage'),
+            displayContainer = getEl('displayContainer'), reel = getEl('reel'), startBtn = getEl('startBtn'), stopBtn = getEl('stopBtn'),
+            prizeSelect = getEl('prizeSelect'), winnerList = getEl('winnerList'), codesInput = getEl('codesInput'),
+            loadFromTextBtn = getEl('loadFromTextBtn'), excelFile = getEl('excelFile'), codesCountSpan = getEl('codesCount'),
+            winnersCountSpan = getEl('winnersCount'), resetBtn = getEl('resetBtn'), exportResultsBtn = getEl('exportResultsBtn'),
+            exportConfigBtn = getEl('exportConfigBtn'), importConfigInput = getEl('importConfigInput'), prizeNameInput = getEl('prizeName'),
+            prizeLimitInput = getEl('prizeLimit'), prizeImageInput = getEl('prizeImage'), addOrUpdatePrizeBtn = getEl('addOrUpdatePrizeBtn'),
+            prizeListUl = getEl('prizeList'), allowDuplicatesCheckbox = getEl('allowDuplicates'), 
+            globalImageFitSelect = getEl('globalImageFitSelect'),
+            primaryColorPicker = getEl('primaryColorPicker'), secondaryColorPicker = getEl('secondaryColorPicker'),
+            backgroundColorPicker = getEl('backgroundColorPicker'), passwordInput = getEl('passwordInput'),
+            spinningSoundInput = getEl('spinningSoundInput'), winningSoundInput = getEl('winningSoundInput'),
+            winnerModal = getEl('winnerModal'), modalCloseBtn = getEl('modalCloseBtn'), spinDurationInput = getEl('spinDurationInput'),
+            prizeManagementDetails = getEl('prizeManagementDetails'), programTitle = getEl('programTitle'),
+            programTitleInput = getEl('programTitleInput'),
+            
+            // Modal Elements
+            modalPrizeName = getEl('modalPrizeName'), modalPrizeImageContainer = getEl('modalPrizeImageContainer'), modalWinningCode = getEl('modalWinningCode'),
+            
+            // Modal Style Controls
+            modalImageWidthInput = getEl('modalImageWidth'), modalImageHeightInput = getEl('modalImageHeight'),
+            modalImageShapeSelect = getEl('modalImageShape'),
+            modalPrizeNameFontFamily = getEl('modalPrizeNameFontFamily'), modalPrizeNameFontSize = getEl('modalPrizeNameFontSize'), modalPrizeNameFontColor = getEl('modalPrizeNameFontColor'),
+            modalWinningCodeFontFamily = getEl('modalWinningCodeFontFamily'), modalWinningCodeFontSize = getEl('modalWinningCodeFontSize'), modalWinningCodeFontColor = getEl('modalWinningCodeFontColor');
+
+        // --- State Variables ---
+        const spinningAudio = new Audio(); spinningAudio.loop = true;
+        const winningAudio = new Audio();
+        let availableCodes = [], prizes = [], appSettings = {}, animationFrameId, stopRaffleTimeoutId;
+
+        // --- Default Settings ---
+        const defaultSettings = {
+            programTitle: 'CHƯƠG TRÌNH QUAY SỐ TRÚNG THƯỞNG',
+            spinDuration: 5, allowDuplicates: false, password: '',
+            spinningSoundSrc: '', winningSoundSrc: '',
+            globalImageFit: 'cover',
+            modalImageShape: 'circle', modalImageWidth: 150, modalImageHeight: 150,
+            colors: { primary: '#2c3e50', secondary: '#e74c3c', background: '#f0f2f5' },
+            sizes: {
+                bannerContainerHeight: '150px', logoContainerWidth: '150px', logoContainerHeight: '60px',
+                selectedPrizeImageHeight: '120px', displayContainerWidth: '90%', displayContainerHeight: '150px',
+                winnerListImageWidth: '80px', winnerListImageHeight: '80px'
+            },
+            styles: {
+                title: { family: 'Oswald', size: 32, color: '#2c3e50', align: 'center', weight: 'bold' },
+                prize: { family: 'Montserrat', size: 16, color: '#333333', align: 'center', weight: 'bold' },
+                code: { family: 'Source Code Pro', size: 14, color: '#34495e', align: 'left', weight: 'normal' },
+                modalPrizeName: { family: 'Oswald', size: 32, color: '#2c3e50', align: 'center', weight: 'bold' },
+                modalWinningCode: { family: 'Source Code Pro', size: 56, color: '#e74c3c', align: 'center', weight: 'bold' }
+            },
+            imageTransforms: {
+                logoContainer: { position: 'center', src: '' },
+                bannerContainer: { position: 'center', src: '' },
+                selectedPrizeImage: { position: 'center', src: '' }
+            }
+        };
+        
+        // --- State Management ---
+        const loadState = () => {
+            let savedSettings = null;
+            try { savedSettings = JSON.parse(localStorage.getItem('raffle_settings')); }
+            catch (e) { console.error("Could not parse saved settings:", e); }
+            
+            appSettings = {
+                ...defaultSettings, ...savedSettings,
+                sizes: {...defaultSettings.sizes, ...(savedSettings?.sizes || {})},
+                colors: {...defaultSettings.colors, ...(savedSettings?.colors || {})},
+                styles: { ...defaultSettings.styles, ...(savedSettings?.styles || {}) },
+                imageTransforms: {...defaultSettings.imageTransforms, ...(savedSettings?.imageTransforms || {})}
+            };
+
+            prizes = JSON.parse(localStorage.getItem('raffle_prizes')) || [];
+            availableCodes = JSON.parse(localStorage.getItem('raffle_codes')) || [];
+            spinningAudio.src = appSettings.spinningSoundSrc;
+            winningAudio.src = appSettings.winningSoundSrc;
+            applySettings(); updateUI();
+        };
+
+        const saveState = () => {
+            appSettings.programTitle = programTitleInput.value;
+            appSettings.spinDuration = parseInt(spinDurationInput.value, 10) || 5;
+            appSettings.allowDuplicates = allowDuplicatesCheckbox.checked;
+            appSettings.password = passwordInput.value;
+            appSettings.globalImageFit = globalImageFitSelect.value;
+            appSettings.modalImageShape = modalImageShapeSelect.value;
+            appSettings.modalImageWidth = parseInt(modalImageWidthInput.value, 10) || 150;
+            appSettings.modalImageHeight = parseInt(modalImageHeightInput.value, 10) || 150;
+
+            localStorage.setItem('raffle_prizes', JSON.stringify(prizes));
+            localStorage.setItem('raffle_codes', JSON.stringify(availableCodes));
+            localStorage.setItem('raffle_settings', JSON.stringify(appSettings));
+        };
+        
+        // --- UI & Settings Application ---
+        const applySettings = () => {
+            // Apply general settings
+            programTitle.textContent = appSettings.programTitle;
+            programTitleInput.value = appSettings.programTitle;
+            spinDurationInput.value = appSettings.spinDuration;
+            
+            // Apply styles from settings
+            const styleTargets = {
+                title: { el: programTitle, data: appSettings.styles.title },
+                prize: { selector: '.prize-name', data: appSettings.styles.prize },
+                code: { selector: '.winner-codes-list', data: appSettings.styles.code },
+                modalPrizeName: { el: modalPrizeName, data: appSettings.styles.modalPrizeName },
+                modalWinningCode: { el: modalWinningCode, data: appSettings.styles.modalWinningCode }
+            };
+
+            Object.entries(styleTargets).forEach(([key, { el, selector, data }]) => {
+                const elements = el ? [el] : qSelAll(selector);
+                elements.forEach(element => {
+                    if (element && data) {
+                        element.style.fontFamily = `'${data.family}', sans-serif`;
+                        element.style.fontSize = `${data.size}px`;
+                        element.style.color = data.color;
+                        element.style.textAlign = data.align;
+                        element.style.fontWeight = data.weight;
+                    }
+                });
+            });
+
+            // Apply colors
+            Object.entries(appSettings.colors).forEach(([key, value]) => {
+                const varName = key === 'background' ? '--light-color' : `--${key}-color`;
+                document.documentElement.style.setProperty(varName, value);
+                getEl(`${key}ColorPicker`).value = value;
+            });
+
+            // Apply resizable container sizes
+            Object.entries(appSettings.sizes).forEach(([key, value]) => {
+                const el = getEl(key.replace(/Width|Height/g, ''));
+                if (el && value && !key.startsWith('winnerList')) {
+                    el.style[key.includes('Width')?'width':'height'] = value;
+                }
+            });
+            if(appSettings.sizes.displayContainerHeight) displayContainer.style.fontSize = `${parseInt(appSettings.sizes.displayContainerHeight) * 0.4}px`;
+            
+            // Apply global image fit
+            qSelAll('.image-container').forEach(el => el.style.backgroundSize = appSettings.globalImageFit);
+
+            // Apply image transforms (position and src)
+            Object.entries(appSettings.imageTransforms).forEach(([id, transform]) => {
+                const el = getEl(id);
+                if(el && transform) { 
+                    el.dataset.src = transform.src; 
+                    el.style.backgroundImage = `url('${transform.src || ''}')`; 
+                    el.style.backgroundPosition = transform.position; 
+                }
+            });
+            
+            // Apply Modal specific styles
+            modalPrizeImageContainer.style.width = `${appSettings.modalImageWidth}px`;
+            modalPrizeImageContainer.style.height = `${appSettings.modalImageHeight}px`;
+
+            switch(appSettings.modalImageShape) {
+                case 'circle': modalPrizeImageContainer.style.borderRadius = '50%'; break;
+                case 'rounded': modalPrizeImageContainer.style.borderRadius = '24px'; break;
+                case 'square': modalPrizeImageContainer.style.borderRadius = '0px'; break;
+            }
+            
+            // Apply settings to control inputs
+            allowDuplicatesCheckbox.checked = appSettings.allowDuplicates;
+            passwordInput.value = appSettings.password;
+
+            globalImageFitSelect.value = appSettings.globalImageFit;
+            modalImageWidthInput.value = appSettings.modalImageWidth;
+            modalImageHeightInput.value = appSettings.modalImageHeight;
+            modalImageShapeSelect.value = appSettings.modalImageShape;
+        };
+
+        const updateUI = () => { renderPrizeList(); updatePrizeDropdown(); renderWinnerList(); codesCountSpan.textContent = availableCodes.length; winnersCountSpan.textContent = prizes.reduce((acc, p) => acc + p.winners.length, 0); saveState(); };
+        
+        // --- Interactive Components Init ---
+        const initFontControls = () => {
+            const fonts = ['Roboto', 'Montserrat', 'Oswald', 'Lobster', 'Source Code Pro'];
+            const fontSelectors = qSelAll('#titleFontFamily, #prizeFontFamily, #codeFontFamily, #modalPrizeNameFontFamily, #modalWinningCodeFontFamily');
+            fontSelectors.forEach(selector => { fonts.forEach(font => selector.innerHTML += `<option value="${font}">${font}</option>`); });
+
+            const controls = [
+                { key: 'title', elements: { family: getEl('titleFontFamily'), size: getEl('titleFontSize'), color: getEl('titleFontColor') } },
+                { key: 'prize', elements: { family: getEl('prizeFontFamily'), size: getEl('prizeFontSize'), color: getEl('prizeFontColor') } },
+                { key: 'code', elements: { family: getEl('codeFontFamily'), size: getEl('codeFontSize'), color: getEl('codeFontColor') } },
+                { key: 'modalPrizeName', elements: { family: getEl('modalPrizeNameFontFamily'), size: getEl('modalPrizeNameFontSize'), color: getEl('modalPrizeNameFontColor') } },
+                { key: 'modalWinningCode', elements: { family: getEl('modalWinningCodeFontFamily'), size: getEl('modalWinningCodeFontSize'), color: getEl('modalWinningCodeFontColor') } }
+            ];
+
+            controls.forEach(({ key, elements }) => {
+                Object.entries(elements).forEach(([prop, el]) => {
+                    if (el && appSettings.styles[key]) {
+                        el.value = appSettings.styles[key][prop];
+                        el.addEventListener('input', () => { appSettings.styles[key][prop] = (el.type === 'number') ? parseInt(el.value, 10) : el.value; applySettings(); saveState(); });
+                    }
+                });
+            });
+
+            qSelAll('.align-control-group, .bold-btn').forEach(group => {
+                const targetKey = group.dataset.styleTarget;
+                if(appSettings.styles[targetKey]){
+                    if(group.classList.contains('align-control-group')){
+                        group.querySelectorAll('.align-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.align === appSettings.styles[targetKey].align));
+                        group.addEventListener('click', e => {
+                            if (e.target.classList.contains('align-btn')) {
+                                appSettings.styles[targetKey].align = e.target.dataset.align;
+                                group.querySelectorAll('.align-btn').forEach(btn => btn.classList.remove('active'));
+                                e.target.classList.add('active');
+                                applySettings(); saveState();
+                            }
+                        });
+                    } else if(group.classList.contains('bold-btn')){
+                        group.classList.toggle('active', appSettings.styles[targetKey].weight === 'bold');
+                        group.addEventListener('click', () => {
+                            appSettings.styles[targetKey].weight = (appSettings.styles[targetKey].weight === 'bold') ? 'normal' : 'bold';
+                            group.classList.toggle('active');
+                            applySettings(); saveState();
+                        });
+                    }
+                }
+            });
+            programTitleInput.addEventListener('input', () => { appSettings.programTitle = programTitleInput.value; applySettings(); saveState(); });
+        };
+
+        const initResizers = () => {
+            document.body.addEventListener('mousedown', e => {
+                if (!e.target.matches('.resizer')) return;
+                e.preventDefault(); e.stopPropagation();
+                const resizer = e.target;
+                const target = getEl(resizer.dataset.resizeTarget);
+                if (!target) return;
+                const prop = resizer.dataset.resizeProp;
+                const startY = e.clientY, startX = e.clientX, startH = target.offsetHeight, startW = target.offsetWidth;
+
+                const doDrag = mE => {
+                    mE.preventDefault();
+                    if (prop.includes('height')) { const nH = startH + mE.clientY - startY; if (nH > 20) target.style.height = `${nH}px`; }
+                    if (prop.includes('width')) { const nW = startW + mE.clientX - startX; if (nW > 20) target.style.width = `${nW}px`; }
+                    if (target.id === 'displayContainer') target.style.fontSize = `${parseInt(target.style.height) * 0.4}px`;
+                };
+
+                const stopDrag = () => {
+                    document.removeEventListener('mousemove', doDrag);
+                    document.removeEventListener('mouseup', stopDrag);
+                    const newWidth = target.style.width;
+                    const newHeight = target.style.height;
+
+                    if (target.id.startsWith('winnerPrizeImg_')) {
+                        if (prop.includes('width')) appSettings.sizes.winnerListImageWidth = newWidth;
+                        if (prop.includes('height')) appSettings.sizes.winnerListImageHeight = newHeight;
+                        qSelAll('.prize-info-container .image-container').forEach(img => {
+                            if (prop.includes('width')) img.style.width = newWidth;
+                            if (prop.includes('height')) img.style.height = newHeight;
+                        });
+                    } else {
+                        if (prop.includes('width')) appSettings.sizes[`${target.id}Width`] = newWidth;
+                        if (prop.includes('height')) appSettings.sizes[`${target.id}Height`] = newHeight;
+                    }
+                    saveState();
+                };
+                document.addEventListener('mousemove', doDrag);
+                document.addEventListener('mouseup', stopDrag);
+            });
+        };
+        
+        const initPanZoom = (containerSelector = document) => {
+             containerSelector.querySelectorAll('.pan-zoom-btn').forEach(btn => {
+                const target = getEl(btn.dataset.target);
+                if (target && !target.dataset.panZoomInited) {
+                    target.dataset.panZoomInited = 'true';
+                    btn.onclick = e => { e.stopPropagation(); target.classList.toggle('panning'); };
+                    let isDragging = false, sX, sY, sPosX, sPosY;
+                    target.onmousedown = e => {
+                        if (!target.classList.contains('panning')) return; isDragging = true; 
+                        if (!appSettings.imageTransforms[target.id]) appSettings.imageTransforms[target.id] = {};
+                        let { position } = appSettings.imageTransforms[target.id]; const pos = (position || 'center').split(' ').map(p => parseFloat(p));
+                        sX = e.clientX; sY = e.clientY; sPosX = pos[0] || 50; sPosY = pos[1] || 50;
+                    };
+                    window.addEventListener('mousemove', e => {
+                        if (!isDragging || !target.classList.contains('panning') || !appSettings.imageTransforms[target.id]) return;
+                        const nPos = `${sPosX + e.clientX - sX}px ${sPosY + e.clientY - sY}px`;
+                        appSettings.imageTransforms[target.id].position = nPos; target.style.backgroundPosition = nPos;
+                    });
+                    window.addEventListener('mouseup', () => { if(isDragging) { isDragging = false; saveState(); } });
+                }
+            });
+        };
+        
+        const initColorPickers = () => {
+            [{p:primaryColorPicker,v:'--primary-color',k:'primary'},{p:secondaryColorPicker,v:'--secondary-color',k:'secondary'},{p:backgroundColorPicker,v:'--light-color',k:'background'}]
+            .forEach(({p,v,k}) => p.addEventListener('input', e => { document.documentElement.style.setProperty(v, e.target.value); appSettings.colors[k] = e.target.value; saveState(); }));
+        };
+        
+        const renderPrizeList = () => {
+            prizeListUl.innerHTML = '';
+            prizes.forEach((prize, index) => {
+                const li = document.createElement('li');
+                li.className = 'prize-mgmt-item'; li.draggable = true; li.dataset.index = index;
+                li.innerHTML = `
+                    <div class="image-container" style="background-image: url('${prize.imageSrc || ''}');"></div>
+                    <span class="prize-name-text">${prize.name} (${prize.winners.length}/${prize.limit})</span>
+                    <div class="prize-actions">
+                        <button class="edit-btn" data-index="${index}" title="Sửa giải thưởng">Sửa</button>
+                        <button class="delete-btn" data-index="${index}" title="Xóa giải thưởng">Xóa</button>
+                    </div>`;
+                prizeListUl.appendChild(li);
+            });
+            applySettings();
+        };
+
+        const addOrUpdatePrize = (imgSrc = null) => {
+            const name = prizeNameInput.value.trim(), limit = parseInt(prizeLimitInput.value);
+            if (!name || !limit || limit < 1) return alert('Tên và số lượng giải không hợp lệ.');
+            const editingIndex = addOrUpdatePrizeBtn.dataset.editingIndex;
+            if (editingIndex !== undefined) {
+                prizes[editingIndex].name = name; prizes[editingIndex].limit = limit;
+                if (imgSrc !== null) prizes[editingIndex].imageSrc = imgSrc;
+            } else { prizes.push({ id: Date.now(), name, limit, winners: [], imageSrc: imgSrc || '' }); }
+            resetPrizeForm(); updateUI();
+        };
+
+        const resetPrizeForm = () => {
+            prizeNameInput.value = ''; prizeLimitInput.value = '1'; prizeImageInput.value = '';
+            addOrUpdatePrizeBtn.textContent = 'Thêm giải';
+            addOrUpdatePrizeBtn.style.background = 'var(--primary-color)';
+            delete addOrUpdatePrizeBtn.dataset.editingIndex;
+        };
+
+        prizeListUl.addEventListener('click', (e) => {
+            const target = e.target.closest('button'); if (!target) return;
+            const index = target.dataset.index;
+            if (target.classList.contains('delete-btn')) { if (confirm(`Xóa giải "${prizes[index].name}"?`)) { prizes.splice(index, 1); resetPrizeForm(); updateUI(); } }
+            else if (target.classList.contains('edit-btn')) {
+                const prize = prizes[index];
+                prizeNameInput.value = prize.name; prizeLimitInput.value = prize.limit;
+                addOrUpdatePrizeBtn.textContent = 'Lưu Thay Đổi'; addOrUpdatePrizeBtn.style.background = 'var(--success-color)';
+                addOrUpdatePrizeBtn.dataset.editingIndex = index; prizeManagementDetails.open = true; prizeNameInput.focus();
+            }
+        });
+
+        addOrUpdatePrizeBtn.addEventListener('click', () => {
+            const imgFile = prizeImageInput.files[0]; const editingIndex = addOrUpdatePrizeBtn.dataset.editingIndex;
+            const existingImageSrc = (editingIndex !== undefined) ? prizes[editingIndex].imageSrc : '';
+            if (imgFile) handleFileUpload(imgFile, src => addOrUpdatePrize(src)); else addOrUpdatePrize(existingImageSrc);
+        });
+
+        let dragStartIndex;
+        prizeListUl.addEventListener('dragstart', (e) => {
+            if (e.target.classList.contains('prize-mgmt-item')) { dragStartIndex = e.target.dataset.index; setTimeout(() => e.target.classList.add('dragging'), 0); }
+        });
+        prizeListUl.addEventListener('dragend', (e) => { if (e.target.classList.contains('prize-mgmt-item')) e.target.classList.remove('dragging'); });
+        prizeListUl.addEventListener('dragover', (e) => { e.preventDefault(); });
+        prizeListUl.addEventListener('drop', (e) => {
+            const dropTarget = e.target.closest('.prize-mgmt-item'); if (!dropTarget) return;
+            const dragEndIndex = dropTarget.dataset.index; if (dragStartIndex === dragEndIndex) return;
+            const [draggedItem] = prizes.splice(dragStartIndex, 1); prizes.splice(dragEndIndex, 0, draggedItem);
+            updateUI();
+        });
+
+        // --- NEW: Simplified Raffle Logic ---
+        const startRaffle = () => {
+            if (!prizeSelect.value || prizeSelect.options[prizeSelect.selectedIndex]?.disabled) return alert('Vui lòng chọn giải còn lượt quay!');
+            if (availableCodes.length === 0) return alert('Hết mã để quay!');
+            startBtn.disabled = true; stopBtn.disabled = false;
+            spinningAudio.play().catch(()=>{});
+
+            reel.innerHTML = '<div class="reel-item"></div>';
+            const reelItem = reel.children[0];
+
+            const animateReel = () => {
+                if (availableCodes.length > 0) {
+                    reelItem.textContent = availableCodes[Math.floor(Math.random() * availableCodes.length)];
+                } else {
+                    reelItem.textContent = "HẾT MÃ";
+                    cancelAnimationFrame(animationFrameId);
+                }
+                animationFrameId = requestAnimationFrame(animateReel);
+            };
+            animateReel();
+            
+            const duration = (appSettings.spinDuration || 5) * 1000;
+            stopRaffleTimeoutId = setTimeout(() => stopRaffle(false), duration);
+        };
+
+        const stopRaffle = (isManual = true) => {
+            if (isManual) clearTimeout(stopRaffleTimeoutId);
+            cancelAnimationFrame(animationFrameId);
+            spinningAudio.pause(); spinningAudio.currentTime = 0;
+            stopBtn.disabled = true;
+            if (availableCodes.length === 0) { startBtn.disabled = false; return; }
+
+            const winnerIndex = Math.floor(Math.random() * availableCodes.length);
+            const winningCode = availableCodes[winnerIndex];
+            reel.children[0].textContent = winningCode;
+            
+            setTimeout(() => {
+                startBtn.disabled = false;
+                const prize = prizes.find(p => p.id == prizeSelect.value);
+                if (prize) {
+                    prize.winners.push(winningCode);
+                    if (!appSettings.allowDuplicates) availableCodes.splice(winnerIndex, 1);
+                    updateUI(); showWinnerModal(prize, winningCode);
+                }
+            }, 800);
+        };
+        
+        const showWinnerModal = (prize, winningCode) => {
+            modalPrizeName.textContent = prize.name;
+            if (prize.imageSrc) { 
+                modalPrizeImageContainer.style.backgroundImage = `url('${prize.imageSrc}')`; 
+                modalPrizeImageContainer.style.display = 'block';
+            } else { 
+                modalPrizeImageContainer.style.backgroundImage = 'none';
+                modalPrizeImageContainer.style.display = 'none';
+            }
+            modalWinningCode.textContent = winningCode; 
+            winnerModal.classList.add('visible'); 
+            winningAudio.play().catch(()=>{});
+            applySettings(); 
+        };
+        
+        const renderWinnerList = () => {
+            winnerList.innerHTML = '';
+            const masterW = appSettings.sizes.winnerListImageWidth || '80px';
+            const masterH = appSettings.sizes.winnerListImageHeight || '80px';
+            const wonPrizes = prizes.filter(p => p.winners.length > 0);
+
+            wonPrizes.forEach(prize => {
+                const prizeImgId = `winnerPrizeImg_${prize.id}`;
+                if (!appSettings.imageTransforms[prizeImgId]) {
+                    appSettings.imageTransforms[prizeImgId] = { position: 'center', src: prize.imageSrc };
+                }
+                const codesHTML = prize.winners.map(code => `<span class="winner-code">${code}</span>`).join('');
+                const li = document.createElement('li');
+                li.className = 'winner-prize-group';
+                li.innerHTML = `
+                    <div class="prize-info-container">
+                        <div class="prize-name">${prize.name}:</div>
+                        <div id="${prizeImgId}" class="image-container resizable-container" style="width:${masterW}; height:${masterH};">
+                            <div class="image-controls">
+                                <button data-target="${prizeImgId}" class="pan-zoom-btn" title="Pan/Zoom Mode">⤧</button>
+                            </div>
+                            <div class="resizer v-resizer" data-resize-target="${prizeImgId}" data-resize-prop="height"></div>
+                            <div class="resizer h-resizer" data-resize-target="${prizeImgId}" data-resize-prop="width"></div>
+                            <div class="resizer c-resizer" data-resize-target="${prizeImgId}" data-resize-prop="width-height"></div>
+                        </div>
+                    </div>
+                    <div class="winner-codes-list">${codesHTML}</div>`;
+                winnerList.appendChild(li);
+            });
+            applySettings();
+            initPanZoom(winnerList);
+        };
+        
+        const updatePrizeDropdown = () => {
+            prizeSelect.innerHTML = '';
+            prizes.forEach(p => { if (p.winners.length < p.limit) prizeSelect.innerHTML += `<option value="${p.id}">${p.name} (còn ${p.limit - p.winners.length})</option>`; });
+            if (!prizeSelect.innerHTML) prizeSelect.innerHTML = `<option disabled>Đã hết giải thưởng</option>`;
+            displaySelectedPrizeImage();
+        };
+        
+        const displaySelectedPrizeImage = () => {
+            const prize = prizes.find(p => p.id == prizeSelect.value);
+            if (prize && prize.imageSrc) {
+                appSettings.imageTransforms.selectedPrizeImage.src = prize.imageSrc; selectedPrizeImage.style.display = 'block';
+                initPanZoom(selectedPrizeImage.parentElement);
+            } else {
+                appSettings.imageTransforms.selectedPrizeImage.src = ''; selectedPrizeImage.style.display = 'none';
+            }
+            applySettings();
+        };
+        
+        const handleResetResults = () => {
+            if (confirm('Bạn có chắc muốn XÓA TẤT CẢ KẾT QUẢ đã quay? \nHành động này sẽ hoàn lại các mã đã trúng về danh sách quay (nếu có cài đặt) nhưng không thể phục hồi.')) {
+                const allWonCodes = [];
+                prizes.forEach(prize => {
+                    if (prize.winners.length > 0) {
+                        allWonCodes.push(...prize.winners);
+                        prize.winners = [];
+                    }
+                });
+                if (!appSettings.allowDuplicates && allWonCodes.length > 0) {
+                    availableCodes = [...new Set([...availableCodes, ...allWonCodes])];
+                }
+                updateUI();
+                alert('Đã reset kết quả thành công!');
+            }
+        };
+
+        const handleFileUpload = (file, callback) => { if (file) { const r = new FileReader(); r.onload = e => callback(e.target.result); r.readAsDataURL(file); }};
+        const loadCodesFromText = () => {
+            const codes = codesInput.value.split('\n').map(c => c.trim()).filter(c => c);
+            if (codes.length === 0) return alert('Không có mã nào hợp lệ.');
+            availableCodes = [...new Set(codes)]; updateUI(); alert(`Đã nạp ${availableCodes.length} mã.`);
+        };
+        const handleExcelUpload = (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (re) => {
+                try {
+                    const data = new Uint8Array(re.target.result); const wb = XLSX.read(data, {type: 'array'});
+                    const ws = wb.Sheets[wb.SheetNames[0]]; const json = XLSX.utils.sheet_to_json(ws, {header: 1});
+                    const codes = json.map(r => r[0]).filter(c => c != null && c.toString().trim());
+                    if (codes.length === 0) return alert('Không tìm thấy mã trong cột A.');
+                    availableCodes = [...new Set(codes.map(c => c.toString().trim()))]; updateUI(); alert(`Đã import ${availableCodes.length} mã.`);
+                } catch (err) { alert('Lỗi đọc file Excel.'); }
+            }; reader.readAsArrayBuffer(file); e.target.value = '';
+        };
+        const exportResults = () => {
+            const data = []; prizes.forEach(p => p.winners.forEach(c => data.push({ 'Giải Thưởng': p.name, 'Mã Trúng Thưởng': c })));
+            if (data.length === 0) return alert('Chưa có kết quả.');
+            const ws = XLSX.utils.json_to_sheet(data); const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Kết Quả');
+            XLSX.writeFile(wb, `KetQuaQuaySo_${new Date().toISOString().slice(0,10)}.xlsx`);
+        };
+        const exportConfig = () => {
+            saveState(); // Make sure latest settings are saved before export
+            const state = { prizes, availableCodes, appSettings };
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url;
+            a.download = `raffle_config_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url);
+        };
+        const importConfig = (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (re) => {
+                try {
+                    const state = JSON.parse(re.target.result);
+                    if (state.prizes && state.availableCodes && state.appSettings) {
+                        localStorage.setItem('raffle_prizes', JSON.stringify(state.prizes));
+                        localStorage.setItem('raffle_codes', JSON.stringify(state.availableCodes));
+                        localStorage.setItem('raffle_settings', JSON.stringify(state.appSettings));
+                        alert('Nạp cấu hình thành công! Trang sẽ được tải lại.');
+                        window.location.reload();
+                    } else { alert('File cấu hình không hợp lệ.'); }
+                } catch (err) { alert('Lỗi đọc file cấu hình.'); }
+            }; reader.readAsText(file); e.target.value = '';
+        };
+        const resetProgram = () => { if (confirm('BẠN CÓ CHẮC MUỐN RESET TOÀN BỘ?\nTất cả cấu hình, giải thưởng và mã số sẽ bị xóa vĩnh viễn.')) { localStorage.clear(); window.location.reload(); } };
+
+        // --- Event Listeners Setup ---
+        qSel('.tab-nav').addEventListener('click', (e) => {
+            if (e.target.classList.contains('tab-btn')) {
+                const tabId = e.target.dataset.tab;
+                
+                if (tabId === 'controlsPanel' && appSettings.password && appSettings.password !== '') {
+                    const entered = prompt('Vui lòng nhập mật khẩu để truy cập Cài đặt:');
+                    if (entered !== appSettings.password) {
+                         if (entered === 'reset_password_123') {
+                            appSettings.password = ''; passwordInput.value = ''; saveState();
+                            alert('Mật khẩu đã được xóa!');
+                         } else if (entered !== null) {
+                            alert('Sai mật khẩu!');
+                            return;
+                         } else {
+                            return;
+                         }
+                    }
+                }
+
+                qSelAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+                qSelAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+                e.target.classList.add('active');
+                getEl(tabId).classList.add('active');
+            }
+        });
+
+        prizeSelect.addEventListener('change', displaySelectedPrizeImage);
+        startBtn.addEventListener('click', startRaffle);
+        stopBtn.addEventListener('click', () => stopRaffle(true));
+        loadFromTextBtn.addEventListener('click', loadCodesFromText);
+        excelFile.addEventListener('change', handleExcelUpload);
+        exportResultsBtn.addEventListener('click', exportResults);
+        exportConfigBtn.addEventListener('click', exportConfig);
+        importConfigInput.addEventListener('change', importConfig);
+        resetBtn.addEventListener('click', resetProgram);
+        resetResultsBtn.addEventListener('click', handleResetResults);
+        [passwordInput, allowDuplicatesCheckbox, spinDurationInput, modalImageShapeSelect, modalImageWidthInput, modalImageHeightInput, globalImageFitSelect].forEach(el => el.addEventListener('input', saveState));
+        bannerInput.addEventListener('change', (e) => handleFileUpload(e.target.files[0], src => { appSettings.imageTransforms.bannerContainer.src = src; applySettings(); saveState(); }));
+        logoInput.addEventListener('change', (e) => handleFileUpload(e.target.files[0], src => { appSettings.imageTransforms.logoContainer.src = src; applySettings(); saveState(); }));
+        spinningSoundInput.addEventListener('change', e => handleFileUpload(e.target.files[0], src => { spinningAudio.src = appSettings.spinningSoundSrc = src; saveState(); }));
+        winningSoundInput.addEventListener('change', e => handleFileUpload(e.target.files[0], src => { winningAudio.src = appSettings.winningSoundSrc = src; saveState(); }));
+        modalCloseBtn.addEventListener('click', () => winnerModal.classList.remove('visible'));
+        winnerModal.addEventListener('click', e => { if (e.target === winnerModal) winnerModal.classList.remove('visible'); });
+        window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { winnerModal.classList.remove('visible'); qSelAll('.panning').forEach(el => el.classList.remove('panning')); } });
+        
+        // --- Initial Load ---
+        loadState(); 
+        initFontControls();
+        initResizers(); 
+        initColorPickers(); 
+        initPanZoom(document.body);
+    });
+    </script>
+</body>
+</html>
